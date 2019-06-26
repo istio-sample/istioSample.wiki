@@ -1,0 +1,98 @@
+# Ciruit Breaker
+
+상황별로 구분할 수가 있는지? Egress 로 구분 가능한지?
+`virtualService` Service 가 istio 내에서 라우팅되는 규칙을 정의
+`destinationRule` virtualservice 라우팅이 발생하고 request 에 적용될 정책 구성. DR의 host는 Service registry 의 name 과 같은데 k8s 는 service의 이름이나 ServiceEntry 로 정의한 값이다. 혼동을 피하기 위해 host는 항상 full feature로 작성한다.
+
+## why istio?
+최소한의 변경 혹은 코드 변경 없이 로드밸런싱, 종단 인증, 모니터링, 라우팅을 쉽게 처리한다.
+
+## egress (optional feature)
+외부 서비스를 사용하기 위해 Envoy 를 사용하면 timeout, 재시도, 서킷 과 과 같은 Failure recovery 기능을 추가할 수 있다.
+
+istio-enabled 된 서비스의 모든 outbound는 envoy를 통하기 때문에 구성에 따라 트래픽 통과 여부가 결정된다. 
+
+## Traffic Contol
+모든 인스턴스에 문제가 생긴다면 503(from upstream) 을 반환하고, 응용프로그램은 적절히 처리해야 한다.
+
+Envoy가 반환한 response code 는 upstream 서비스의 반환값과 구분되지 않는다. 즉, Envoy는 Appl 레벨과 완전히 분리된다. 
+
+## Cuicuit Breaker Sample
+
+서비스를 호출할때 적용될 Circuit 을 Destination Rule 에 설정한다.
+
+> mTLS 설정이 되어 있다면, `mode:ISTIO_MUTUAL` 을 반드시 추가한다.
+
+```bash
+$ kubectl apply -f - <<EOF
+apiVersion: networking.istio.io/v1alpha3
+kind: DestinationRule
+metadata:
+  name: httpbin
+spec:
+  host: httpbin
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 1				# 동접자 제한
+      http:
+        http1MaxPendingRequests: 1		# 동접자 제한
+        maxRequestsPerConnection: 1
+    outlierDetection:
+      consecutiveErrors: 1
+      interval: 1s
+      baseEjectionTime: 3m
+      maxEjectionPercent: 100
+EOF
+```
+
+`fort.io`라는 도구로 부하를 줄 수 있는데, 이건 선택사항이니까..
+
+부하를 넣어보면 동접이 2이상일 경우, 503 code 를 일부 주는 걸 볼 수 있다.
+
+아웃라이어 탐지란 오류나 outlier 를 탐지하는걸 말하는데; 문제가 있는 컨테이너를 아에 제외해 버리는 전략을 쓴다. 
+
+결국 잘 동작하지 않는다 라는 공통적인 문제를 검출한다. 지연에 의한 장애가 전파 되지 않는 것을 기본 목적으로 한다. 
+
+httpMaxRequestsPerConnection 은 컨테이너에 동시 연결 수라고 보면 됨. 발생할 경우 503이 발생 함.
+
+sleepWindow는 얼마간 eject 시킬건지, half-open 에 대한 시간을 나타낸다. 그리고 periodic request 를 발생시킨다. 503 code 에 대한 처리 로직은 Appl. 의 영역으로 반드시 제공해야 합니다. 상황에 따라 다양한 전략을 사용하세요. 때론 아무 처리를 안하는 것이 나을때도 있지만 권장하진 않는다.
+
+maxEjectionPercent 은 outlierDetection 될 경우 최대로 pool에서 제거할 비율이다. 100으로 하면 pool 전부를 제거한다.
+
+minHealthPercent 는 outlierDetection 이 동작할 최소 비율이다. 기본값은 50인데 예를들어 3개의 POD이 있고 2개가 건강하다면 outlierDetection은 동작한다. 여기서 한개가 추가 검출되어 Eject 되었다면 outlierDetection 은 중단되게 된다. 중단 된 이후로는 더이상 eject 되지 않을 것이므로 3개 POD에 다 문제가 있다고 하더라도 요청은 들어가게 된다.
+
+성공률을 가지고도 이상치 탐색이 가능한데,
+
+**enforcing_success_rate** 은 성공률로 이상치 탐지가 되었을때 eject 될 확률이다. 기본값은 100으로 검출시 즉시 eject한다.
+
+**success_rate_minimum_hosts** 은 성공률 이상치 탐지에 필요한 최소 업스트림의 수이다.
+
+**success_rate_request_volume** 은 성공률 이상치 탐지에 필요한 interval동안 최소 요청수이다.
+
+
+
+
+
+별도 회로 차단기 없이도 모든 pool 에 실패된다면 503을 return 한다. 결론적으로 envoy 이 503 코드는 서비스가 실패했을때의 503 코드와 별도 구분하지 않는다.
+
+outlier 검출은 5xx 코드에 대해 각 개별 호스트별로 작동(api 별 아님) 하게 된다. 
+
+
+
+```yaml
+spec:
+  host: reviews.prod.svc.cluster.local
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 100				# 100개의 연결
+      http:
+        http2MaxRequests: 1000			# http2 동시 요청 1000개
+        maxRequestsPerConnection: 10	# 연결당 요청은 10개까지
+    outlierDetection:
+      interval: 5m						# 5분 동안 모니터링을 해서  
+      consecutiveErrors: 7				# 7번 연속 5xx 리턴시에
+      baseEjectionTime: 15m				# 15분간 풀 제외(자주 배출될 수록 증가됨)
+```
+* 코드샘플은 금요일에..

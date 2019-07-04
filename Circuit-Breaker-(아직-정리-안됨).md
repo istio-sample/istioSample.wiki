@@ -100,10 +100,24 @@ spec:
 # Application 에서의 Circuit
 지금까지는 Istio 입장에서의 Circuit 을 알아보았다. 단순 fail-fast 가 아닌 이상 Appl 레벨의 개발이 필요할 수 밖에 없다. 결국 fallback 은 어떤 식으로 구현하든 503 코드에 대해 작성해주면 된다. 이때, 굳이 맨 앞 단에서 이게 서킷에 의한 응답인지 알 필요가 없다. MSA 는 각 서비스가 독립적이며, 블랙박스이기 때문이다.
 
+예를 들면, A-service 에서 DB에 대한 접속에 문제가 발생하여 서킷이 발생한다면, 그에 대한 처리는 A-service 에서 비어있는 데이터 혹은, 이전에 캐싱되어 있는 데이터, 적절한 에러 메시지(일시적 사용 불가), 에러 코드 정도로 볼 수 있는데, Client 입장에서는 response 를 받았다면 정상 응답인 거고 그에 대해 적절한 판단은 client 몫이기 때문이다.
+
+JWT만으로 인증/인가를 처리한다면 세션 문제에서 자유로워 지며, redis 동기화 문제도 피할 수 있다. 그럼 모든 서비스에서는 JWT 에 대한 복호화가 제공되어야 하며, 토큰 기반 통신을 하게 된다. 이러면 BFF, GW간의 세션 동기화 문제도 해결된다. GW에서 Filter 하는 역할이 인증/인가, routing, rate-limiting 이라면 이는 앞단의 ingresss-gateway 로 가능할 거라 본다.
+
 ## 테스트 케이스
 여러개의 POD 이 구동중이라고 가정하고 시작한다.
 
 - 전체 POD 에 동일한 에러가 발생했을 때,
 - 특정 POD 에만 에러를 발생시킬 때
 - Legacy 에 대한 에러가 발생한 경우,(ex. redis)
-- 
+
+
+## envoy response code
+- 429: rate limiting
+- 504: timeout
+- 503: <body> no healthy upstream 클러스터 내에서 host 가 없을떄
+- 503: <body>upstream connect error or disconnect/reset before headers. 호스트 응답 없음
+- 503: <header>`x-envoy-overloaded: true` 서킷 브레이커 오픈
+- 404: 404
+
+5xx는 circuit 대상이므로, 지속 발생시 503으로 서킷이 오픈된다.

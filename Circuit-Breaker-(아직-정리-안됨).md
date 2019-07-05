@@ -1,8 +1,8 @@
 # Ciruit Breaker
 
-상황별로 구분할 수가 있는지? Egress 로 구분 가능한지?
-`virtualService` Service 가 istio 내에서 라우팅되는 규칙을 정의
-`destinationRule` virtualservice 라우팅이 발생하고 request 에 적용될 정책 구성. DR의 host는 Service registry 의 name 과 같은데 k8s 는 service의 이름이나 ServiceEntry 로 정의한 값이다. 혼동을 피하기 위해 host는 항상 full feature로 작성한다.
+상황별로 구분할 수가 있는지? Egress 로 구분 가능한지?<br>
+`virtualService` Service 가 istio 내에서 라우팅되는 규칙을 정의<br>
+`destinationRule` virtualservice 라우팅이 발생하고 request 에 적용될 정책 구성. DR의 host는 Service registry 의 name 과 같은데 k8s 는 service의 이름이나 ServiceEntry 로 정의한 값이다. 혼동을 피하기 위해 host는 항상 full feature로 작성한다.<br>
 
 ## why istio?
 최소한의 변경 혹은 코드 변경 없이 로드밸런싱, 종단 인증, 모니터링, 라우팅을 쉽게 처리한다.

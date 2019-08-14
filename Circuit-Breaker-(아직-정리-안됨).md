@@ -194,6 +194,48 @@ virtualservice.networking.istio.io/recommendation                          [reco
 3. v1 의 misbehave를 호출하여 503을 리턴하도록 한다.
 4. 호출하여 로그를 확인한다.
 
+```
+customer => preference => recommendation v2 from '6797755677-x5ll4': 6
+
+# 아래는 1회 호출시 v1 에 대한 retry 결과를 보여줌
+
+2019-08-14 06:18:12.773 DEBUG 1 --- [nio-8080-exec-2] c.r.d.d.r.RecommendationController       : recommendation service ready to return
+2019-08-14 06:18:12.773 DEBUG 1 --- [nio-8080-exec-2] c.r.d.d.r.RecommendationController       : Misbehaving 11
+2019-08-14 06:18:12.788 DEBUG 1 --- [nio-8080-exec-3] c.r.d.d.r.RecommendationController       : recommendation request from 78b86f996d-zb6l6: 12
+2019-08-14 06:18:12.788 DEBUG 1 --- [nio-8080-exec-3] c.r.d.d.r.RecommendationController       : recommendation service ready to return
+2019-08-14 06:18:12.788 DEBUG 1 --- [nio-8080-exec-3] c.r.d.d.r.RecommendationController       : Misbehaving 12
+2019-08-14 06:18:12.849 DEBUG 1 --- [nio-8080-exec-4] c.r.d.d.r.RecommendationController       : recommendation request from 78b86f996d-zb6l6: 13
+2019-08-14 06:18:12.849 DEBUG 1 --- [nio-8080-exec-4] c.r.d.d.r.RecommendationController       : recommendation service ready to return
+2019-08-14 06:18:12.849 DEBUG 1 --- [nio-8080-exec-4] c.r.d.d.r.RecommendationController       : Misbehaving 13
+```
+
 #### 결과에 따른 추론
 1. v1을 총 3회 호출(2회 retry)하고, v2를 호출하여 200 정상 return 한다.
-2. 
+2. circuit 에 의해 ejection 된 걸로 보이진 않음
+
+### 테스트 4
+> 전발받은 자료와 동일하게 connecionPool 까지 넣어서 테스트 하도록 함 (dr 만 변경)
+
+```
+customer => preference => recommendation v2 from '6797755677-x5ll4': 115
+customer => preference => recommendation v2 from '6797755677-x5ll4': 116
+customer => preference => recommendation v2 from '6797755677-x5ll4': 117
+customer => preference => recommendation v2 from '6797755677-x5ll4': 118
+
+v1> behave 200OK 처리
+
+customer => preference => recommendation v1 from '78b86f996d-zb6l6': 353
+customer => preference => recommendation v1 from '78b86f996d-zb6l6': 354
+customer => preference => recommendation v1 from '78b86f996d-zb6l6': 355
+customer => preference => recommendation v1 from '78b86f996d-zb6l6': 356
+customer => preference => recommendation v2 from '6797755677-x5ll4': 119
+customer => preference => recommendation v2 from '6797755677-x5ll4': 120
+customer => preference => recommendation v1 from '78b86f996d-zb6l6': 357
+customer => preference => recommendation v2 from '6797755677-x5ll4': 121
+customer => preference => recommendation v1 from '78b86f996d-zb6l6': 358
+customer => preference => recommendation v2 from '6797755677-x5ll4': 122
+customer => preference => recommendation v2 from '6797755677-x5ll4': 123
+```
+
+#### 결과에 따른 추론
+v1 의 count 가 한참 높은 걸로 v1 이 지속 반복적으로 호출된 걸로 판단된다.

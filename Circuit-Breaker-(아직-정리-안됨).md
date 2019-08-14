@@ -149,4 +149,18 @@ gateway를 통해 `/customer`를 호출하면 `preference`, `recommendation`을 
 
 #### 결과에 따른 가설
 1. dr,vs 가 없어도 istio-proxy를 호출하며 골고루 호출된다.
-2. 
+2. misbehave 상태는 무조건 503(서버 응답 오류) 를 주게 된다. 곧바로 호출 로그에서 v1을 배제한다. 503을 return하고 retry 하는걸로 보인다. (debug  로그에서 실제 호출됨)
+
+### 테스트 2
+> v1, v2 를 둘다 503으로 변경할 경우
+
+#### 결과
+아주 빠르게 20번 정도의 retry 를 하는걸로 보임. 더이상 retry 를 못한 상태에서는 503 response 로 전달함
+
+### 테스트 3
+> dr, vs 에 circuit 설정을 포함하여 테스트 (v1: 50, v2: 50)
+
+#### 과정
+1. `kubectl apply -f virtual-service-recommendation-v1_and_v2_50_50.yml`
+2. `kubectl apply -f destination-rule-recommendation_cb_policy_pool_ejection.yml`
+

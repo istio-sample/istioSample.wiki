@@ -174,6 +174,9 @@ NAME                                                  GATEWAYS             HOSTS
 virtualservice.networking.istio.io/customer-gateway   [customer-gateway]   [*]                20m
 virtualservice.networking.istio.io/recommendation                          [recommendation]   30s
 ```
-3. 호출하여 로그를 확인한다.
+3. v1 의 misbehave를 호출하여 503을 리턴하도록 한다.
+4. 호출하여 로그를 확인한다.
 
 #### 결과에 따른 추론
+1. v1을 총 3회 호출(2회 retry)하고, v2를 호출하여 200 정상 return 한다.
+2. 

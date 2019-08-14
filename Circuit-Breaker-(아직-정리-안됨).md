@@ -138,7 +138,7 @@ JWT만으로 인증/인가를 처리한다면 세션 문제에서 자유로워 �
 gateway를 통해 `/customer`를 호출하면 `preference`, `recommendation`을 호출한다. `recommendation`은 2개 버전을 띄워두고 테스트한다. (기존 소스에서는 버전을 수정하여 새로운 이미지를 생성하는데 deployment의 버전을 가져오도록 수정한다.)
 
 ### 테스트 1
-> service, deploy 만 배포하고 테스트
+> service, deploy 만 배포하고 v1만을 503 return 하도록 변경 테스트
 
 #### 과정
 1. `customer` 접근을 위한 `gateway` 와 각 서비스 `deploy`, `service`만을 배포한 후 테스트 한다.
@@ -163,4 +163,17 @@ gateway를 통해 `/customer`를 호출하면 `preference`, `recommendation`을 
 #### 과정
 1. `kubectl apply -f virtual-service-recommendation-v1_and_v2_50_50.yml`
 2. `kubectl apply -f destination-rule-recommendation_cb_policy_pool_ejection.yml`
+```
+NAME                                           AGE
+gateway.networking.istio.io/customer-gateway   20m
 
+NAME                                                 HOST             AGE
+destinationrule.networking.istio.io/recommendation   recommendation   14s
+
+NAME                                                  GATEWAYS             HOSTS              AGE
+virtualservice.networking.istio.io/customer-gateway   [customer-gateway]   [*]                20m
+virtualservice.networking.istio.io/recommendation                          [recommendation]   30s
+```
+3. 호출하여 로그를 확인한다.
+
+#### 결과에 따른 추론

@@ -147,6 +147,23 @@ gateway를 통해 `/customer`를 호출하면 `preference`, `recommendation`을 
 4. v1 을 503 을 리턴하도록 로컬 변수를 업데이트 한다.(`curl http://localhost:8080/misbehave`)
 5. v2 호출만 있는 걸 확인한다.
 
+```
+customer => preference => recommendation v2 from '6797755677-m2nm5': 1
+customer => preference => recommendation v1 from '78b86f996d-vf42n': 1
+customer => preference => recommendation v1 from '78b86f996d-vf42n': 2
+customer => preference => recommendation v1 from '78b86f996d-vf42n': 3
+customer => preference => recommendation v2 from '6797755677-m2nm5': 2
+
+v1> curl http://localhost:8080/misbehave
+Next request to / will return a 503
+
+customer => preference => recommendation v2 from '6797755677-m2nm5': 3
+customer => preference => recommendation v2 from '6797755677-m2nm5': 4
+customer => preference => recommendation v2 from '6797755677-m2nm5': 5
+customer => preference => recommendation v2 from '6797755677-m2nm5': 6
+customer => preference => recommendation v2 from '6797755677-m2nm5': 7
+
+```
 #### 결과에 따른 가설
 1. dr,vs 가 없어도 istio-proxy를 호출하며 골고루 호출된다.
 2. misbehave 상태는 무조건 503(서버 응답 오류) 를 주게 된다. 곧바로 호출 로그에서 v1을 배제한다. 503을 return하고 retry 하는걸로 보인다. (debug  로그에서 실제 호출됨)

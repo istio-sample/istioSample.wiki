@@ -239,3 +239,7 @@ customer => preference => recommendation v2 from '6797755677-x5ll4': 123
 
 #### 결과에 따른 추론
 v1 의 count 가 한참 높은 걸로 v1 이 지속 반복적으로 호출된 걸로 판단된다.
+
+### 결론
+1. 503 을 받게 되면 retry 를 한다.
+2. 

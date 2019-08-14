@@ -3,6 +3,18 @@ A/B Test 환경 구축을 위한 Istio 설정
 * Virtual Service
 * Destination Rule
 
-# 1. 
-s
-![](/Users/choi/Downloads/Untitled Diagram.png)
+# 1. 구현 개요
+- index.html 화면에서 사용자 구분을 위한 로그인 mock 버튼 구현
+- 로그인시 cookie 에 user-group=A 또는 user-group=B 값이 생성된다.
+- 이후 go product page 버튼 클릭시 사용자 별 서로 다른 화면 UI 와 컨텐츠가 보여진다.
+- front ms 는 화면 UI 를 담당하고 있으며,
+  product ms 는 상품 정보 조회를 담당하고 있다.
+- product page 버튼 클릭시 front ms 에서는 product ms 호출하여 상품 정보를 가져오며, 가져온 정보로 화면을 생성 노출 한다.
+- ab test e2e (end to end) 테스트를 위하여, front ms 에서는 v1/v2 2개의 pod 가 존재하며 서로 다른 ui를 노출 시킴.
+- product ms 또한 v1/v2 2개의 pod 가 존재하며 서로 다른 상품 정보를 return 한다.
+- 목표 : <br/>그룹 A (user-group) 사용자 접근시 front v1에 해당하는 ui 와 product v1에 해당하는 상품 정보 노출.
+        <br/>그룹 B (user-group) 사용자 접근시 front v2에 해당하는 ui 와 product v2에 해당하는 상품 정보 노출.
+        <br/>_위 목표를 위한 별도의 routing 관련 코딩은 제거 혹은 최소화_
+
+# 1. 프로세스 Flow
+![](https://user-images.githubusercontent.com/10297110/63013731-e0280800-bec7-11e9-9668-dfdd45c1c096.png)

@@ -121,3 +121,32 @@ JWT만으로 인증/인가를 처리한다면 세션 문제에서 자유로워 �
 - 404: 404
 
 5xx는 circuit 대상이므로, 지속 발생시 503으로 서킷이 오픈된다.
+
+---
+
+## 테스트 환경
+1. 자체 테스트 환경(response, delay, type)
+2. redhat istio-tutorial 환경
+
+## redhat istio-tutorial 기반 테스트
+> 자체 구현과 방식은 동일하지만 yml 등이 다를 수 있으므로, 이를 먼저 확인한다. 테스트는 결론이 아닌 가설을 나열하고 순서대로 검증한다.
+
+###  동작 환경
+다양한 언어 환경을 제공하지만 springboot 환경만을 사용한다. jaeger 를 사용하는데 Dockerfile 을 사용할 경우, `JAEGER_SERVICE_NAME`이 등록되지만 jib 를 사용할 경우 별도로 넣어주거나 deployment 를 사용하여 주입하도록 한다.
+
+### 호출 순서
+gateway를 통해 `/customer`를 호출하면 `preference`, `recommendation`을 호출한다. `recommendation`은 2개 버전을 띄워두고 테스트한다. (기존 소스에서는 버전을 수정하여 새로운 이미지를 생성하는데 deployment의 버전을 가져오도록 수정한다.)
+
+### 테스트 1
+> service, deploy 만 배포하고 테스트
+
+#### 과정
+1. `customer` 접근을 위한 `gateway` 와 각 서비스 `deploy`, `service`만을 배포한 후 테스트 한다.
+2. while curl 로 반복 호출하여 로그를 확인한다.
+3. v1, v2 가 골고루 호출되는 걸 확인한다.
+4. v1 을 503 을 리턴하도록 로컬 변수를 업데이트 한다.(`curl http://localhost:8080/misbehave`)
+5. v2 호출만 있는 걸 확인한다.
+
+#### 결과에 따른 가설
+1. dr,vs 가 없어도 istio-proxy를 호출하며 골고루 호출된다.
+2. 

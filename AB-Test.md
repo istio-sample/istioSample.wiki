@@ -18,3 +18,56 @@ A/B Test 환경 구축을 위한 Istio 설정
 
 # 1. 프로세스 Flow
 ![](https://user-images.githubusercontent.com/10297110/63013731-e0280800-bec7-11e9-9668-dfdd45c1c096.png)
+
+# 2.상세 설정
+* Gateway는 변경 설정 없이 Default 로 사용
+## VirtualService - front
+    apiVersion: networking.istio.io/v1alpha3
+    kind: VirtualService
+    metadata:
+      name: front
+      namespace: foo
+    spec:
+      hosts:
+      - "*"
+      gateways:
+      - front-gateway
+      http:
+      - match:
+        - uri:
+            prefix: /product
+          headers:
+            cookie:
+              regex: "^(.*?;)?(user-group=A)(;.*)?$"
+        route:
+        - destination:
+            port:
+              number: 8080
+            host: front.foo.svc.cluster.local
+            subset : v1
+      - route:
+        - destination:
+            port:
+              number: 8080
+            host: front.foo.svc.cluster.local
+            subset : v2
+- cookie 내 user-group=A 값이 있는 경우 subset v1 을 라벨링 하여 front service 로 라우팅
+- 그외의 경우 subset v2 을 라벨링 하여 front service 로 라우팅
+## DestinationRule - front
+    apiVersion: networking.istio.io/v1alpha3
+    kind: DestinationRule
+    metadata:
+      name: front
+      namespace: foo
+    spec:
+      host: front.foo.svc.cluster.local
+      subsets:
+        - name: v1
+          labels:
+            version: v1
+        - name: v2
+          labels:
+            version: v2
+- Deploy api version v1 / v2 를 service entry 추가하여,
+- subset v1 으로 front service 진입시 v1 deploy 로 라우팅
+- subset v2 으로 front service 진입시 v2 deploy 로 라우팅

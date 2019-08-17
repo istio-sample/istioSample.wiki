@@ -231,14 +231,7 @@ spec:
             - containerPort: 8080
 
 ```
-## 추가 검증 필요
-```diff
-- service 라우팅을 위해, 구분자로 v1/v2 와 같은 버전 표현식으로 하고 있지만 꼭 버전일 필요는 없다.
-- 명확한 의미전달을 위해서 subset 과 라우팅되는 pod/deploy 의 라벨 (라벨의 명은 임의지정/추가 가능)을 a/b 로 지정 하는게 나을듯 하다.
-- VirtualService/Destinationrule 적용시 시간 차가 존재 할 수 있으로 아래 추가 검증 필요
--   VirtualService 에서 subset 을 미할당 한 경우 어떻게 처리되나? (Destination rule 적용/비적용 분기) 에러? 랜덤?
--   Destinationrule 을 미적용한 경우 서비스 엔트리로 등록된 deploy 중 어디로 라우팅 되나? 에러? 랜덤?
-```
+
 # Product 상세 설정
 * Product Appl. 은 internal 호출만 제공하므로 Gateway 설정은 안함.
 * Front 쪽과 차이가 나는 Virtual serevice spec.에 대해서만 기술한다.
@@ -275,4 +268,67 @@ spec:
           number: 9090
         host: product.foo.svc.cluster.local
         subset : v2
+```
+# Spec.변경 요소 요약
+* 결론
+   * (A/B Test 적용할) MS 별 Destination Rule : A/B Test 종료시 B에 해당하는 라우팅 라벨 변경 (B>A) 필요
+   * (A/B Test 적용할) MS 별 Deployment : A/B Test 시작 또는 종료시 배포되는 Appl. 이 해당 하는 라벨 (A or B) 설정 필요
+## VirtualService
+```yaml
+---
+# subset 설정 조건
+# a/b 테스트의 조건이 되는 쿠키/헤더 내 구분자 - a/b 테스트 요건에 따라 가변형 가능성 높음
+    - uri:
+        prefix: /product #subset 설정 조건 : uri 한정
+      headers:
+        cookie:
+          regex: "^(.*?;)?(user-group=A)(;.*)?$" #subset 설정 조건 : 쿠키/헤더 내 구분자
+---
+# subset 값을  a/b 테스트 기간이냐 아니냐에 따라 설정 변경 할 필요는 없어 보임.
+# a/b test 안하는 동안은 해당 설정 빼지 않고 default = v1 이라는 개념을 사용하여 default 값 유지.
+# header setting logic 에서 v2 에 대한 설정이 없다고 가정하면 v1으로의 유입만 있음 > v2 설정 있다고 해도 라우팅 되지 않음.
+# 혹은 header setting logic 을 유지하더라도 destination 설정내 subset 별 라우팅 설정으로 대체 가능해 보임.
+    route:
+    - destination:
+        ...
+        subset : v1
+  - route:
+    - destination:
+        ...
+        subset : v2
+```
+## Destination Rule
+```yaml
+---
+# 라벨을 MS의 버전으로 하면 신규 버전 배포시마다 하기 버전 정보도 바꾸어야 함.
+# 버전 외에 lebel type : aType/bType 의 상징적인 값으로 한다면 버전 변경에 따른 변경도는 없어 보임.
+# but, A/B Test 종료시, v2 쪽 라우팅 되는 라벨은 변경 필요. (v1 이나 v2 가 모두 같은 곳을 바라바야 되므로 (aType)
+    - name: v1
+      labels:
+        version: v1
+    - name: v2
+      labels:
+        version: v2 or v1
+```
+## Deployment 
+```yaml
+---
+# Destination Rule 은 subset 별 deploy의 label 기준 라우팅 수행하므로,
+# 빌드된 이미지 deploy 시 라벨 값을 달리 설정 배포 해야됨.
+      labels:
+        app: front
+        version: v1
+        type : aType or bType
+```
+# A/B Test - Git branch 전략
+![](https://github.com/istio-sample/istioSample/blob/master/.wiki/abtest-git.png?raw=true)
+# 추가 검증 필요
+```diff
+- service 라우팅을 위해, 구분자로 v1/v2 와 같은 버전 표현식으로 하고 있지만 꼭 버전일 필요는 없다.
+- 명확한 의미전달을 위해서 subset 과 라우팅되는 pod/deploy 의 라벨 (라벨의 명은 임의지정/추가 가능)을 a/b 로 지정 하는게 나을듯 하다.
+- VirtualService/Destinationrule 적용시 시간 차가 존재 할 수 있으로 아래 추가 검증 필요
++   VirtualService 에서 subset 을 미할당 한 경우 어떻게 처리되나? (Destination rule 적용/비적용 분기) 에러? 랜덤?
++   Destinationrule 을 미적용한 경우 서비스 엔트리로 등록된 deploy 중 어디로 라우팅 되나? 에러? 랜덤?
+- Deployment 배포 시 label 특정 값을 multi value 설정 가능하며, DestinationRule 에서 label multi value 처리 가능한가?
++   위가 가능하다면 A/B 테스트가 종료시킬 때 Deployment 를 (aType, bType) multi 값으로 배포 하여, DestinationRule도 수정 안하게 가능할것으로 보임.
 ```

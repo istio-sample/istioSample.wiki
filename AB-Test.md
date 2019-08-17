@@ -1,5 +1,18 @@
 A/B Test 환경 구축을 위한 Istio 설정을 검증함.
 
+# 목차
+* [Keyword](https://github.com/istio-sample/istioSample/wiki/AB-Test#keyword)
+* [검증 개요](https://github.com/istio-sample/istioSample/wiki/AB-Test#검증-개요)
+* [검증 Appl. 프로세스 Flow](https://github.com/istio-sample/istioSample/wiki/AB-Test#검증-appl-프로세스-flow)
+* [검증 Appl. 테스트 방법](https://github.com/istio-sample/istioSample/wiki/AB-Test#검증-appl-테스트-방법)
+* [상세 설정](https://github.com/istio-sample/istioSample/wiki/AB-Test#상세-설정)
+   * [Front 상세 설정](https://github.com/istio-sample/istioSample/wiki/AB-Test#front-상세-설정)
+   * [Product 상세 설정](https://github.com/istio-sample/istioSample/wiki/AB-Test#product-상세-설정)
+* [Spec.변경 요소 요약](https://github.com/istio-sample/istioSample/wiki/AB-Test#spec변경-요소-요약)
+* [A/B Test - Git branch 전략](https://github.com/istio-sample/istioSample/wiki/AB-Test#ab-test---git-branch-전략)
+* [추가 검증 필요](https://github.com/istio-sample/istioSample/wiki/AB-Test#추가-검증-필요)
+***
+
 # Keyword
 * Virtual Service config.
    * match http cookie
@@ -10,6 +23,7 @@ A/B Test 환경 구축을 위한 Istio 설정을 검증함.
 * reference
    * [istio.traffic-management](https://istio.io/docs/concepts/traffic-management/)
    * [istio.request-routing](https://istio.io/docs/tasks/traffic-management/request-routing/)
+
 # 검증 개요
 - index.html 화면에서 사용자 구분을 위한 로그인 mock 버튼 구현
 - 로그인시 cookie 에 user-group=A 또는 user-group=B 값이 생성된다.

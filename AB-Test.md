@@ -103,7 +103,7 @@ kubectl apply -f ./k8s/choi.sw/gateway_ab.yml
    * 설정한 usergroup에 따라 서로 다른 상품 상세 UI (Front 처리) 및 상세 정보 (Product 처리) 확인 가능
    * prodcut v1 용 상품 상세 정보 : product-info version 1 contents
    * prodcut v2 용 상품 상세 정보 : product-info version 2 contents
-
+![](https://github.com/istio-sample/istioSample/blob/master/.wiki/ab_test_capture.png?raw=true)
 ***
 # 상세 설정
 * [Front 상세 설정](https://github.com/istio-sample/istioSample/wiki/AB-Test/_edit#front-상세-설정)
